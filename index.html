@@ -197,7 +197,10 @@ async function addDocument(){
   const nome=$('#docName').value.trim(),file=$('#docFile').files[0];
   if(!file)return alert('Escolhe o arquivo primeiro (passo 1).');
   if(!nome)return alert('Dá um nome ao documento (passo 2).');
-  if(!sb||!user)return alert('Primeiro entra na tua conta (Início > Entrar ou criar conta) para guardar o arquivo de verdade.');
+  initClient();
+  if(!user){const {data}=await sb.auth.getSession();
+    if(data.session)await afterLogin(data.session.user);}
+  if(!user)return alert('Primeiro entra na tua conta (Início > Entrar ou criar conta) para guardar o arquivo de verdade.');
   const caminho=uid()+'-'+file.name.replace(/[^\w.\-]+/g,'_');
   const {error}=await sb.storage.from('documentos').upload(caminho,file);
   if(error)return alert('Não consegui guardar o arquivo. Tenta de novo.\n('+error.message+')');
