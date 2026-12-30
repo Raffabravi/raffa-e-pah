@@ -203,6 +203,7 @@ function render(){
     <div class="grid"><input id="billValue" type="number" step="0.01" min="0" placeholder="Valor">
     <select id="billMonth">${Array.from({length:12},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()+i,1);
       return `<option value="${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}">${d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</option>`}).join('')}</select></div>
+    <label class="muted" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="billFixa" style="width:auto"> 🔁 Conta fixa — repete todo mês (aluguel, água, luz, cartão...)</label>
     <label class="muted" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="billSpecific" style="width:auto" onchange="document.getElementById('billDue').style.display=this.checked?'':'none'"> Tem dia específico de vencimento</label>
     <input id="billDue" type="date" style="display:none">
     <select id="billPais"><option ${finFilter==='Portugal'?'selected':''}>Portugal</option><option ${finFilter==='Brasil'?'selected':''}>Brasil</option></select><select id="billWho"><option>Casal</option><option>Raffa</option><option>Pah</option></select>
@@ -210,9 +211,9 @@ function render(){
     ${(()=>{const all=data.financas.filter(x=>(x.pais||'Portugal')===finFilter)
       .sort((a,b)=>(a.pago-b.pago)||new Date(a.vencimento)-new Date(b.vencimento));
       const card=x=>`<div class="card row ${x.pago?'done':''}">
-      <button class="check" onclick="updateRow('financas','${x.id}',{pago:${!x.pago}})">${x.pago?'✓':''}</button>
-      <div class="grow"><b class="name">${esc(x.nome)}</b><div class="muted">${x.vencimento.endsWith('-01')?new Date(x.vencimento+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):'vence '+new Date(x.vencimento+'T12:00').toLocaleDateString('pt-BR')} · ${esc(x.quem)}</div></div>
-      <b>${money(x.valor,x.pais||'Portugal')}</b><button class="btn danger" onclick="deleteRow('financas','${x.id}')">×</button></div>`;
+      <button class="check" onclick="togglePaid('${x.id}')">${x.pago?'✓':''}</button>
+      <div class="grow"><b class="name">${esc(x.nome)}${x.fixa?' 🔁':''}</b><div class="muted">${x.vencimento.endsWith('-01')?new Date(x.vencimento+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):'vence '+new Date(x.vencimento+'T12:00').toLocaleDateString('pt-BR')} · ${esc(x.quem)}${x.fixa?' · fixa':''}</div></div>
+      <b onclick="editValue('${x.id}')" title="Toca pra editar o valor" style="cursor:pointer;text-decoration:underline dotted">${money(x.valor,x.pais||'Portugal')}</b><button class="btn danger" onclick="deleteRow('financas','${x.id}')">×</button></div>`;
       const thisMonth=all.filter(x=>{const d=new Date(x.vencimento+'T12:00');return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
       const future=all.filter(x=>new Date(x.vencimento+'T12:00')>new Date(now.getFullYear(),now.getMonth()+1,0));
       const past=all.filter(x=>!thisMonth.includes(x)&&!future.includes(x));
@@ -231,7 +232,25 @@ async function addItem(){const nome=$('#itemName').value.trim();if(!nome)return;
 async function addBill(){const nome=$('#billName').value.trim(),valor=+$('#billValue').value;
   const vencimento=$('#billSpecific').checked?$('#billDue').value:$('#billMonth').value+'-01';
   if(!nome||!valor||!vencimento)return alert('Preenche conta, valor e o mês (ou a data específica).');
-  addRow('financas',{nome,valor,vencimento,quem:$('#billWho').value,pais:$('#billPais').value,pago:false})}
+  addRow('financas',{nome,valor,vencimento,quem:$('#billWho').value,pais:$('#billPais').value,pago:false,fixa:$('#billFixa').checked})}
+async function togglePaid(id){
+  const x=data.financas.find(b=>b.id===id);if(!x)return;
+  await updateRow('financas',id,{pago:!x.pago});
+  if(!x.pago&&x.fixa){
+    const d=new Date(x.vencimento+'T12:00');d.setMonth(d.getMonth()+1);
+    const next=d.toISOString().slice(0,10);
+    const exists=data.financas.some(b=>b.nome===x.nome&&b.vencimento.slice(0,7)===next.slice(0,7)&&(b.pais||'Portugal')===(x.pais||'Portugal'));
+    if(!exists)await addRow('financas',{nome:x.nome,valor:x.valor,vencimento:next,quem:x.quem,pais:x.pais||'Portugal',pago:false,fixa:true});
+  }
+}
+async function editValue(id){
+  const x=data.financas.find(b=>b.id===id);if(!x)return;
+  const v=prompt('Novo valor de '+x.nome+' (usa ponto ou vírgula):',String(x.valor).replace('.',','));
+  if(v===null)return;
+  const valor=parseFloat(v.replace(',','.'));
+  if(!valor||valor<=0)return alert('Valor inválido.');
+  updateRow('financas',id,{valor});
+}
 function docFilePicked(){
   const file=$('#docFile').files[0];if(!file)return;
   const base=file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
