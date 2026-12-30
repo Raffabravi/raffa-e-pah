@@ -1,1 +1,1 @@
-{"background_color": "#172554", "display": "standalone", "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}, {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}], "name": "Raffa e Pah", "short_name": "R & P", "start_url": ".", "theme_color": "#172554"}
+{"background_color":"#172554","display":"standalone","icons":[{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}],"name":"Raffa e Pah","short_name":"Raffa e Pah","start_url":".","theme_color":"#172554"}
