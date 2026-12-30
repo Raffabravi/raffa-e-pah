@@ -169,7 +169,7 @@ function render(){
     const cats=['Frescos','Mercearia','Higiene','Limpeza','Casa','Pet','Outros'];
     const faltam=data.mercado.filter(x=>!x.comprado).length;
     const itemCard=x=>`<div class="card row ${x.comprado?'done':''}" data-nome="${esc(x.nome.toLowerCase())}"><button class="check" title="${x.comprado?'Em casa — toca quando acabar':'Faltando — toca quando comprar'}" onclick="updateRow('mercado','${x.id}',{comprado:${!x.comprado}})">${x.comprado?'✓':''}</button>
-      <b class="name grow">${esc(x.nome)}</b>
+      <b class="name grow" onclick="editItem('${x.id}')" title="Toca pra editar nome e categoria" style="cursor:pointer">${esc(x.nome)} <span class="muted" style="font-size:12px">✏️</span></b>
       <span class="qty"><button onclick="updateRow('mercado','${x.id}',{quantidade:${Math.max(1,(+x.quantidade||1)-1)}})">−</button><b>${esc(x.quantidade||1)}</b><button onclick="updateRow('mercado','${x.id}',{quantidade:${(+x.quantidade||1)+1}})">+</button></span>
       <button class="btn danger" onclick="deleteRow('mercado','${x.id}')">×</button></div>`;
     m.innerHTML=`<div class="label">Mercado · ${faltam?faltam+' faltando':'tudo em casa ✓'}</div>
@@ -228,6 +228,30 @@ function render(){
 }
 async function addEvent(){const titulo=$('#evTitle').value.trim(),quando=$('#evWhen').value;if(!titulo||!quando)return alert('Preenche o compromisso e a data.');
   addRow('agenda',{titulo,quando:new Date(quando).toISOString(),quem:$('#evWho').value,local:$('#evLocal').value.trim()})}
+function editItem(id){
+  const x=data.mercado.find(i=>i.id===id);if(!x)return;
+  const cats=['Frescos','Mercearia','Higiene','Limpeza','Casa','Pet','Outros'];
+  const old=document.getElementById('editOverlay');if(old)old.remove();
+  const ov=document.createElement('div');ov.id='editOverlay';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,50,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:18px';
+  ov.innerHTML=`<div class="card stack" style="width:100%;max-width:380px">
+    <b>Editar item</b>
+    <input id="editName" value="${esc(x.nome)}">
+    <select id="editCat">${cats.map(c=>`<option ${c===(x.categoria||'Outros')?'selected':''}>${c}</option>`).join('')}</select>
+    <button class="btn" id="editSave">Salvar</button>
+    <button class="btn ghost" id="editCancel">Cancelar</button></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#editCancel').onclick=()=>ov.remove();
+  ov.onclick=e=>{if(e.target===ov)ov.remove()};
+  ov.querySelector('#editCat').onchange=e=>{ov.dataset.cat=e.target.value};
+  ov.querySelector('#editSave').onclick=async()=>{
+    const nome=ov.querySelector('#editName').value.trim();
+    if(!nome)return alert('O nome não pode ficar vazio.');
+    const categoria=ov.dataset.cat||x.categoria||'Outros';
+    ov.remove();
+    updateRow('mercado',id,{nome,categoria});
+  };
+}
 function filterMarket(q){q=q.trim().toLowerCase();
   document.querySelectorAll('#marketList [data-nome]').forEach(el=>{
     el.style.display=(!q||el.dataset.nome.includes(q))?'':'none'})}
