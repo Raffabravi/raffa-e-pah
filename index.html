@@ -40,6 +40,12 @@ input:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #22d3ee33
 .money{display:grid;grid-template-columns:1fr 1fr;gap:10px}.money b{display:block;font-size:24px;margin-top:5px}
 .hidden{display:none!important}.empty{text-align:center;color:var(--muted);padding:22px 10px}
 dialog{border:0;border-radius:22px;padding:20px;width:min(92vw,460px)}dialog::backdrop{background:#0b153099}.stack{display:grid;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#e8eefc;border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;border-radius:11px;padding:11px 6px;font:inherit;font-weight:800;color:#31518f;cursor:pointer}
+.seg button.on{background:linear-gradient(90deg,#2563eb,#06b6d4);color:#fff;box-shadow:0 6px 16px #2563eb44}
+.steps{display:grid;gap:7px;background:#f2f7ff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13.5px}
+.steps b{color:#1d4ed8}.msg{font-size:14px;font-weight:700;color:#b91c1c;min-height:18px;margin:0}.msg.ok{color:#15803d}
+.flabel{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#31518f;margin:4px 2px -4px}
 </style>
 </head>
 <body>
@@ -54,13 +60,18 @@ dialog{border:0;border-radius:22px;padding:20px;width:min(92vw,460px)}dialog::ba
 
 <dialog id="configDialog"><form method="dialog" class="stack">
   <h2 style="margin:0">Conectar os dois celulares</h2>
-  <p class="muted">Entre com o seu e-mail e senha. A Pah faz o mesmo no celular dela, com o e-mail dela. Na primeira vez, toque em "Criar minha conta".</p>
-  <input id="email" type="email" placeholder="Seu e-mail" autocomplete="email">
-  <input id="password" type="password" placeholder="Sua senha" autocomplete="current-password">
-  <button class="btn" id="connectBtn" type="button">Entrar</button>
-  <button class="btn light" id="signupBtn" type="button">Criar minha conta (primeira vez)</button>
+  <div class="seg">
+    <button type="button" id="tabSignup" class="on">Primeira vez</button>
+    <button type="button" id="tabLogin">Já tenho conta</button>
+  </div>
+  <div class="steps" id="authSteps"></div>
+  <label class="flabel" for="email">Seu e-mail</label>
+  <input id="email" type="email" placeholder="exemplo@email.com" autocomplete="email">
+  <label class="flabel" for="password" id="passLabel">Crie uma senha (mín. 6 letras/números)</label>
+  <input id="password" type="password" placeholder="Sua senha" autocomplete="new-password">
+  <p class="msg" id="configMsg"></p>
+  <button class="btn" id="authBtn" type="button">Criar minha conta</button>
   <button class="btn light" value="cancel">Fechar</button>
-  <p class="muted" id="configMsg"></p>
 </form></dialog>
 
 <script>
@@ -192,20 +203,46 @@ async function afterLogin(u){
     .on('postgres_changes',{event:'*',schema:'public',table:t},loadRemote).subscribe());
   render();
 }
-$('#connectBtn').onclick=async()=>{
-  try{$('#configMsg').textContent='Entrando...';initClient();
-    const {data:auth,error}=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});
-    if(error)throw error;
-    $('#configDialog').close();await afterLogin(auth.user);
-  }catch(e){$('#configMsg').textContent=e.message}
-};
-$('#signupBtn').onclick=async()=>{
-  try{$('#configMsg').textContent='Criando conta...';initClient();
-    const {data:auth,error}=await sb.auth.signUp({email:$('#email').value.trim(),password:$('#password').value});
-    if(error)throw error;
-    if(auth.user&&auth.session){$('#configDialog').close();await afterLogin(auth.user)}
-    else $('#configMsg').textContent='Conta criada. Confirma o e-mail que chegou e depois toca em Entrar.';
-  }catch(e){$('#configMsg').textContent=e.message}
+let authMode='signup';
+function setAuthMode(m){authMode=m;
+  $('#tabSignup').classList.toggle('on',m==='signup');
+  $('#tabLogin').classList.toggle('on',m==='login');
+  $('#authBtn').textContent=m==='signup'?'Criar minha conta':'Entrar';
+  $('#passLabel').textContent=m==='signup'?'Crie uma senha (mín. 6 letras/números)':'Sua senha';
+  $('#password').autocomplete=m==='signup'?'new-password':'current-password';
+  $('#authSteps').innerHTML=m==='signup'
+    ?'<span><b>1.</b> Escreve teu e-mail e cria uma senha aqui embaixo.</span><span><b>2.</b> Toca em <b>Criar minha conta</b>.</span><span><b>3.</b> Confirma o e-mail que chegar e volta aqui em <b>Já tenho conta</b>.</span><span class="muted">A Pah faz o mesmo no celular dela, com o e-mail dela.</span>'
+    :'<span><b>1.</b> Escreve o e-mail e a senha da tua conta.</span><span><b>2.</b> Toca em <b>Entrar</b> — pronto, sincronizado.</span>';
+  showMsg('');
+}
+function showMsg(t,ok){const el=$('#configMsg');el.textContent=t;el.classList.toggle('ok',!!ok)}
+function friendly(e){const m=(e&&e.message||'').toLowerCase();
+  if(m.includes('invalid login'))return'E-mail ou senha errados. Confere e tenta de novo.';
+  if(m.includes('already registered')||m.includes('already exists'))return'Esse e-mail já tem conta. Toca em "Já tenho conta" e entra.';
+  if(m.includes('email not confirmed'))return'Falta confirmar o e-mail que te enviamos. Confere a caixa de entrada (e o spam).';
+  if(m.includes('password'))return'A senha precisa ter pelo menos 6 letras/números.';
+  if(m.includes('rate')||m.includes('too many'))return'Muitas tentativas seguidas. Espera um minutinho e tenta de novo.';
+  return'Não deu certo agora. Confere a internet e tenta de novo.'}
+$('#tabSignup').onclick=()=>setAuthMode('signup');
+$('#tabLogin').onclick=()=>setAuthMode('login');
+setAuthMode('signup');
+$('#authBtn').onclick=async()=>{
+  const email=$('#email').value.trim(),password=$('#password').value;
+  if(!email||!email.includes('@'))return showMsg('Escreve teu e-mail primeiro, aqui em cima.');
+  if(!password)return showMsg(authMode==='signup'?'Cria uma senha primeiro, aqui em cima.':'Escreve tua senha primeiro.');
+  if(authMode==='signup'&&password.length<6)return showMsg('A senha precisa ter pelo menos 6 letras/números.');
+  try{showMsg(authMode==='signup'?'Criando tua conta...':'Entrando...',true);initClient();
+    if(authMode==='login'){
+      const {data:auth,error}=await sb.auth.signInWithPassword({email,password});
+      if(error)throw error;
+      $('#configDialog').close();await afterLogin(auth.user);
+    }else{
+      const {data:auth,error}=await sb.auth.signUp({email,password});
+      if(error)throw error;
+      if(auth.user&&auth.session){$('#configDialog').close();await afterLogin(auth.user)}
+      else{setAuthMode('login');showMsg('Conta criada! Confirma o e-mail que chegou pra ti e depois toca em Entrar.',true)}
+    }
+  }catch(e){showMsg(friendly(e))}
 };
 render();
 (async()=>{try{initClient();const {data}=await sb.auth.getSession();
