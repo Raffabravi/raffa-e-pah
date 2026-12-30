@@ -237,7 +237,7 @@ $('#authBtn').onclick=async()=>{
       if(error)throw error;
       $('#configDialog').close();await afterLogin(auth.user);
     }else{
-      const {data:auth,error}=await sb.auth.signUp({email,password});
+      const {data:auth,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
       if(error)throw error;
       if(auth.user&&auth.session){$('#configDialog').close();await afterLogin(auth.user)}
       else{setAuthMode('login');showMsg('Conta criada! Confirma o e-mail que chegou pra ti e depois toca em Entrar.',true)}
@@ -246,7 +246,12 @@ $('#authBtn').onclick=async()=>{
 };
 render();
 (async()=>{try{initClient();const {data}=await sb.auth.getSession();
-  if(data.session)await afterLogin(data.session.user);}catch(e){}})();
+  if(data.session){await afterLogin(data.session.user);
+    if(location.hash.includes('type=signup')||location.hash.includes('access_token')){
+      $('#status').textContent='Conta confirmada · '+data.session.user.email;
+      history.replaceState(null,'',location.pathname);}}
+  else if(location.hash.includes('error')){$('#status').textContent='Link de confirmação vencido — entra com e-mail e senha';}
+}catch(e){}})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
