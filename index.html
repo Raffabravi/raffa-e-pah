@@ -163,13 +163,25 @@ function render(){
       </div>`:'<div class="muted" style="margin-top:8px">Sem arquivo anexado.</div>'}</div>`).join('')||'<div class="card empty">Nenhum documento aqui ainda.</div>'}`;
   }
   if(tab===3){
-    const list=[...data.mercado].sort((a,b)=>a.comprado-b.comprado);
-    m.innerHTML=`<div class="label">Lista de mercado compartilhada</div>
-    <div style="display:flex;gap:8px"><input id="itemName" placeholder="Adicionar item"><input id="itemQty" type="number" min="1" value="1" style="width:76px"><button class="btn" onclick="addItem()">+</button></div>
-    ${list.map(x=>`<div class="card row ${x.comprado?'done':''}"><button class="check" onclick="updateRow('mercado','${x.id}',{comprado:${!x.comprado}})">${x.comprado?'✓':''}</button>
+    const cats=['Frescos','Mercearia','Higiene','Limpeza','Casa','Pet','Outros'];
+    const faltam=data.mercado.filter(x=>!x.comprado).length;
+    const itemCard=x=>`<div class="card row ${x.comprado?'done':''}"><button class="check" onclick="updateRow('mercado','${x.id}',{comprado:${!x.comprado}})">${x.comprado?'✓':''}</button>
       <b class="name grow">${esc(x.nome)}</b><span class="muted">${esc(x.quantidade||1)}</span>
-      <button class="btn danger" onclick="deleteRow('mercado','${x.id}')">×</button></div>`).join('')||'<div class="card empty">Lista vazia.</div>'}
-    <p class="muted">Marcou comprado aqui, aparece marcado no outro celular.</p>`;
+      <button class="btn danger" onclick="deleteRow('mercado','${x.id}')">×</button></div>`;
+    m.innerHTML=`<div class="label">Mercado · ${faltam?faltam+' faltando':'tudo em casa ✓'}</div>
+    <div class="card stack">
+      <input id="itemName" placeholder="Adicionar item">
+      <div style="display:flex;gap:8px"><select id="itemCat" style="flex:1">${cats.map(c=>`<option>${c}</option>`).join('')}</select>
+      <input id="itemQty" type="number" min="1" value="1" style="width:76px">
+      <button class="btn" onclick="addItem()">Adicionar</button></div>
+    </div>
+    ${cats.map(c=>{const list=data.mercado.filter(x=>(x.categoria||'Outros')===c)
+      .sort((a,b)=>(a.comprado-b.comprado)||a.nome.localeCompare(b.nome));
+      if(!list.length)return'';
+      const f=list.filter(x=>!x.comprado).length;
+      return `<div class="label">${c}${f?' · '+f+' faltando':''}</div>`+list.map(itemCard).join('')}).join('')
+      ||'<div class="card empty">Lista vazia.</div>'}
+    <p class="muted">Acabou em casa? Desmarca o item e ele entra na lista de compras dos dois.</p>`;
   }
   if(tab===4){
     const now=new Date(), month=data.financas.filter(x=>{const d=new Date(x.vencimento);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()&&(x.pais||'Portugal')===finFilter});
@@ -188,7 +200,7 @@ function render(){
 }
 async function addEvent(){const titulo=$('#evTitle').value.trim(),quando=$('#evWhen').value;if(!titulo||!quando)return alert('Preenche o compromisso e a data.');
   addRow('agenda',{titulo,quando:new Date(quando).toISOString(),quem:$('#evWho').value,local:$('#evLocal').value.trim()})}
-async function addItem(){const nome=$('#itemName').value.trim();if(!nome)return;addRow('mercado',{nome,quantidade:+$('#itemQty').value||1,comprado:false})}
+async function addItem(){const nome=$('#itemName').value.trim();if(!nome)return;addRow('mercado',{nome,quantidade:+$('#itemQty').value||1,comprado:false,categoria:$('#itemCat').value})}
 async function addBill(){const nome=$('#billName').value.trim(),valor=+$('#billValue').value,vencimento=$('#billDue').value;
   if(!nome||!valor||!vencimento)return alert('Preenche conta, valor e vencimento.');
   addRow('financas',{nome,valor,vencimento,quem:$('#billWho').value,pais:$('#billPais').value,pago:false})}
