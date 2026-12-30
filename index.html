@@ -196,9 +196,9 @@ function render(){
   }
   if(tab===4){
     const now=new Date(), month=data.financas.filter(x=>{const d=new Date(x.vencimento);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()&&(x.pais||'Portugal')===finFilter});
-    const open=month.filter(x=>!x.pago).reduce((s,x)=>s+ +x.valor,0), paid=month.filter(x=>x.pago).reduce((s,x)=>s+ +x.valor,0);
+    const open=data.financas.filter(x=>(x.pais||'Portugal')===finFilter&&!x.pago).reduce((s,x)=>s+ +x.valor,0), paid=month.filter(x=>x.pago).reduce((s,x)=>s+ +x.valor,0);
     m.innerHTML=`<div class="label">Finanças · ${now.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</div><div class="filters" style="margin-bottom:10px">${['Portugal','Brasil'].map(f=>`<button class="${finFilter===f?'on':''}" onclick="finFilter='${f}';render()">${f==='Portugal'?'Portugal · €':'Brasil · R$'}</button>`).join('')}</div>
-    <div class="money"><div class="card"><span class="muted">Em aberto</span><b>${money(open,finFilter)}</b></div><div class="card"><span class="muted">Pago</span><b>${money(paid,finFilter)}</b></div></div>
+    <div class="money"><div class="card"><span class="muted">Em aberto (total)</span><b>${money(open,finFilter)}</b></div><div class="card"><span class="muted">Pago este mês</span><b>${money(paid,finFilter)}</b></div></div>
     <div class="card stack"><input id="billName" placeholder="Conta (ex.: água, luz, internet)">
     <div class="grid"><input id="billValue" type="number" step="0.01" min="0" placeholder="Valor">
     <select id="billMonth">${Array.from({length:12},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()+i,1);
