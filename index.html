@@ -169,7 +169,7 @@ function render(){
     const cats=['Frescos','Mercearia','Higiene','Limpeza','Casa','Pet','Outros'];
     const faltam=data.mercado.filter(x=>!x.comprado).length;
     const itemCard=x=>`<div class="card row ${x.comprado?'done':''}" data-nome="${esc(x.nome.toLowerCase())}"><button class="check" title="${x.comprado?'Em casa — toca quando acabar':'Faltando — toca quando comprar'}" onclick="updateRow('mercado','${x.id}',{comprado:${!x.comprado}})">${x.comprado?'✓':''}</button>
-      <b class="name grow" onclick="editItem('${x.id}')" title="Toca pra editar nome e categoria" style="cursor:pointer">${esc(x.nome)} <span class="muted" style="font-size:12px">✏️</span></b>
+      <b class="name grow" onclick="editItem('${x.id}')" title="Toca pra editar nome e categoria" style="cursor:pointer">${esc(x.nome)}</b>
       <span class="qty"><button onclick="updateRow('mercado','${x.id}',{quantidade:${Math.max(1,(+x.quantidade||1)-1)}})">−</button><b>${esc(x.quantidade||1)}</b><button onclick="updateRow('mercado','${x.id}',{quantidade:${(+x.quantidade||1)+1}})">+</button></span>
       <button class="btn danger" onclick="deleteRow('mercado','${x.id}')">×</button></div>`;
     m.innerHTML=`<div class="label">Mercado · ${faltam?faltam+' faltando':'tudo em casa ✓'}</div>
