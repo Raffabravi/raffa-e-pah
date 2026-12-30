@@ -203,10 +203,19 @@ function render(){
     <div class="grid"><input id="billValue" type="number" step="0.01" min="0" placeholder="Valor"><input id="billDue" type="date"></div>
     <select id="billPais"><option ${finFilter==='Portugal'?'selected':''}>Portugal</option><option ${finFilter==='Brasil'?'selected':''}>Brasil</option></select><select id="billWho"><option>Casal</option><option>Raffa</option><option>Pah</option></select>
     <button class="btn" onclick="addBill()">Adicionar conta</button></div>
-    ${month.sort((a,b)=>new Date(a.vencimento)-new Date(b.vencimento)).map(x=>`<div class="card row ${x.pago?'done':''}">
+    ${(()=>{const all=data.financas.filter(x=>(x.pais||'Portugal')===finFilter)
+      .sort((a,b)=>(a.pago-b.pago)||new Date(a.vencimento)-new Date(b.vencimento));
+      const card=x=>`<div class="card row ${x.pago?'done':''}">
       <button class="check" onclick="updateRow('financas','${x.id}',{pago:${!x.pago}})">${x.pago?'✓':''}</button>
       <div class="grow"><b class="name">${esc(x.nome)}</b><div class="muted">vence ${new Date(x.vencimento+'T12:00').toLocaleDateString('pt-BR')} · ${esc(x.quem)}</div></div>
-      <b>${money(x.valor,x.pais||'Portugal')}</b><button class="btn danger" onclick="deleteRow('financas','${x.id}')">×</button></div>`).join('')||'<div class="card empty">Nenhuma conta neste mês.</div>'}`;
+      <b>${money(x.valor,x.pais||'Portugal')}</b><button class="btn danger" onclick="deleteRow('financas','${x.id}')">×</button></div>`;
+      const thisMonth=all.filter(x=>{const d=new Date(x.vencimento+'T12:00');return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
+      const future=all.filter(x=>new Date(x.vencimento+'T12:00')>new Date(now.getFullYear(),now.getMonth()+1,0));
+      const past=all.filter(x=>!thisMonth.includes(x)&&!future.includes(x));
+      return (thisMonth.length?`<div class="label">Este mês</div>`+thisMonth.map(card).join(''):'')
+        +(future.length?`<div class="label">Próximas contas</div>`+future.map(card).join(''):'')
+        +(past.length?`<div class="label">Meses anteriores</div>`+past.map(card).join(''):'')
+        ||'<div class="card empty">Nenhuma conta ainda. Adiciona a primeira acima.</div>'})()}`;
   }
 }
 async function addEvent(){const titulo=$('#evTitle').value.trim(),quando=$('#evWhen').value;if(!titulo||!quando)return alert('Preenche o compromisso e a data.');
