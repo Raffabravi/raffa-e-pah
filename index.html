@@ -51,6 +51,9 @@ dialog{border:0;border-radius:22px;padding:20px;width:min(92vw,460px)}dialog::ba
 .steps b{color:#1d4ed8}.msg{font-size:14px;font-weight:700;color:#b91c1c;min-height:18px;margin:0}.msg.ok{color:#15803d}
 .flabel{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#31518f;margin:4px 2px -4px}
 .docBtns{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:11px}.docBtns .btn{padding:11px 6px;font-size:14px}
+.qty{display:inline-flex;align-items:center;gap:2px;background:#e8eefc;border-radius:999px;padding:3px}
+.qty button{width:28px;height:28px;border:0;border-radius:50%;background:#fff;color:#1d4ed8;font:inherit;font-weight:900;cursor:pointer}
+.qty b{min-width:24px;text-align:center}
 </style>
 </head>
 <body>
@@ -84,7 +87,7 @@ const $=s=>document.querySelector(s);
 const tabs=['Início','Agenda','Documentos','Mercado','Finanças'];
 const icons=['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h3l2.5 12h10L21 8H7"/><circle cx="10" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/></svg>'];
 
-let tab=0, docFilter='Todos', finFilter='Portugal', sb=null, user=null;
+let tab=0, docFilter='Todos', finFilter='Portugal', onlyMissing=false, sb=null, user=null;
 let data=JSON.parse(localStorage.getItem('rp-data')||'null')||{agenda:[],mercado:[],financas:[],documentos:[]};
 const cfg={url:'https://mfwihyuqtvvokujyusyk.supabase.co',key:'sb_publishable_DY0Cmw4XX6lOnEMiTPp7RQ_Va8o3mPs'};
 $('#today').textContent=new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
@@ -165,23 +168,31 @@ function render(){
   if(tab===3){
     const cats=['Frescos','Mercearia','Higiene','Limpeza','Casa','Pet','Outros'];
     const faltam=data.mercado.filter(x=>!x.comprado).length;
-    const itemCard=x=>`<div class="card row ${x.comprado?'done':''}"><button class="check" onclick="updateRow('mercado','${x.id}',{comprado:${!x.comprado}})">${x.comprado?'✓':''}</button>
-      <b class="name grow">${esc(x.nome)}</b><span class="muted">${esc(x.quantidade||1)}</span>
+    const itemCard=x=>`<div class="card row ${x.comprado?'done':''}" data-nome="${esc(x.nome.toLowerCase())}"><button class="check" title="${x.comprado?'Em casa — toca quando acabar':'Faltando — toca quando comprar'}" onclick="updateRow('mercado','${x.id}',{comprado:${!x.comprado}})">${x.comprado?'✓':''}</button>
+      <b class="name grow">${esc(x.nome)}</b>
+      <span class="qty"><button onclick="updateRow('mercado','${x.id}',{quantidade:${Math.max(1,(+x.quantidade||1)-1)}})">−</button><b>${esc(x.quantidade||1)}</b><button onclick="updateRow('mercado','${x.id}',{quantidade:${(+x.quantidade||1)+1}})">+</button></span>
       <button class="btn danger" onclick="deleteRow('mercado','${x.id}')">×</button></div>`;
     m.innerHTML=`<div class="label">Mercado · ${faltam?faltam+' faltando':'tudo em casa ✓'}</div>
     <div class="card stack">
+      <input id="marketSearch" type="search" placeholder="🔎 Pesquisar item..." oninput="filterMarket(this.value)">
+      <div class="filters">
+        <button class="${!onlyMissing?'on':''}" onclick="onlyMissing=false;render()">Todos</button>
+        <button class="${onlyMissing?'on':''}" onclick="onlyMissing=true;render()">Só faltando${faltam?' ('+faltam+')':''}</button>
+      </div>
       <input id="itemName" placeholder="Adicionar item">
       <div style="display:flex;gap:8px"><select id="itemCat" style="flex:1">${cats.map(c=>`<option>${c}</option>`).join('')}</select>
       <input id="itemQty" type="number" min="1" value="1" style="width:76px">
       <button class="btn" onclick="addItem()">Adicionar</button></div>
     </div>
-    ${cats.map(c=>{const list=data.mercado.filter(x=>(x.categoria||'Outros')===c)
+    <div id="marketList">
+    ${cats.map(c=>{const list=data.mercado.filter(x=>(x.categoria||'Outros')===c&&(!onlyMissing||!x.comprado))
       .sort((a,b)=>(a.comprado-b.comprado)||a.nome.localeCompare(b.nome));
       if(!list.length)return'';
       const f=list.filter(x=>!x.comprado).length;
       return `<div class="label">${c}${f?' · '+f+' faltando':''}</div>`+list.map(itemCard).join('')}).join('')
-      ||'<div class="card empty">Lista vazia.</div>'}
-    <p class="muted">Acabou em casa? Desmarca o item e ele entra na lista de compras dos dois.</p>`;
+      ||`<div class="card empty">${onlyMissing?'Nada faltando. Tudo em casa ✓':'Lista vazia.'}</div>`}
+    </div>
+    <p class="muted">Verde ✓ = tem em casa. Acabou? Toca no verdinho pra desmarcar e ele vai pra "Só faltando", a lista de compras dos dois. Quantidade edita no − e +.</p>`;
   }
   if(tab===4){
     const now=new Date(), month=data.financas.filter(x=>{const d=new Date(x.vencimento);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()&&(x.pais||'Portugal')===finFilter});
@@ -200,6 +211,9 @@ function render(){
 }
 async function addEvent(){const titulo=$('#evTitle').value.trim(),quando=$('#evWhen').value;if(!titulo||!quando)return alert('Preenche o compromisso e a data.');
   addRow('agenda',{titulo,quando:new Date(quando).toISOString(),quem:$('#evWho').value,local:$('#evLocal').value.trim()})}
+function filterMarket(q){q=q.trim().toLowerCase();
+  document.querySelectorAll('#marketList [data-nome]').forEach(el=>{
+    el.style.display=(!q||el.dataset.nome.includes(q))?'':'none'})}
 async function addItem(){const nome=$('#itemName').value.trim();if(!nome)return;addRow('mercado',{nome,quantidade:+$('#itemQty').value||1,comprado:false,categoria:$('#itemCat').value})}
 async function addBill(){const nome=$('#billName').value.trim(),valor=+$('#billValue').value,vencimento=$('#billDue').value;
   if(!nome||!valor||!vencimento)return alert('Preenche conta, valor e vencimento.');
