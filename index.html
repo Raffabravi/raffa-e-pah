@@ -239,7 +239,7 @@ async function shareDocument(path,nome){
     alert('Não consegui compartilhar agora. Tenta de novo.')}
 }
 function openConfig(){$('#configDialog').showModal()}
-function initClient(){if(!sb)sb=window.supabase.createClient(cfg.url,cfg.key);return sb}
+function initClient(){if(!sb)sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return sb}
 async function afterLogin(u){
   user=u;$('#status').textContent='Sincronizado · '+user.email;
   await loadRemote();
