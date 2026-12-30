@@ -141,11 +141,15 @@ function render(){
   if(tab===2){
     const list=data.documentos.filter(d=>docFilter==='Todos'||d.quem===docFilter);
     m.innerHTML=`<div class="label">Documentos</div><div class="filters">${['Todos','Raffa','Pah','Casal'].map(f=>`<button class="${docFilter===f?'on':''}" onclick="docFilter='${f}';render()">${f}</button>`).join('')}</div>
-    <div class="card stack"><input id="docName" placeholder="Nome do documento">
+    <div class="card stack">
+    <label class="flabel" for="docFile">1. Escolhe o arquivo (PDF ou foto)</label>
+    <input id="docFile" type="file" accept=".pdf,image/*" onchange="docFilePicked()">
+    <label class="flabel" for="docName">2. Nome do documento (podes editar)</label>
+    <input id="docName" placeholder="Nome do documento">
+    <label class="flabel" for="docWho">3. De quem é?</label>
     <select id="docWho"><option>Casal</option><option>Raffa</option><option>Pah</option></select>
-    <input id="docFile" type="file" accept=".pdf,image/*">
     <button class="btn" onclick="addDocument()">Guardar documento</button>
-    <span class="muted">${user?'O arquivo fica guardado na conta compartilhada.':'Conecte os celulares para guardar o arquivo de verdade.'}</span></div>
+    <span class="muted">${user?'Todos os documentos aparecem para os dois — Raffa, Pah ou Casal é só uma etiqueta para organizar.':'Conecte os celulares para guardar o arquivo de verdade.'}</span></div>
     ${list.map(d=>`<div class="card"><div class="row"><div class="grow"><b>${esc(d.nome)}</b><div class="muted">${esc(d.quem)}</div></div>
       <button class="btn danger" onclick="deleteRow('documentos','${d.id}')">×</button></div>
       ${d.caminho?`<div class="docBtns">
@@ -184,15 +188,19 @@ async function addItem(){const nome=$('#itemName').value.trim();if(!nome)return;
 async function addBill(){const nome=$('#billName').value.trim(),valor=+$('#billValue').value,vencimento=$('#billDue').value;
   if(!nome||!valor||!vencimento)return alert('Preenche conta, valor e vencimento.');
   addRow('financas',{nome,valor,vencimento,quem:$('#billWho').value,pais:$('#billPais').value,pago:false})}
+function docFilePicked(){
+  const file=$('#docFile').files[0];if(!file)return;
+  const base=file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
+  $('#docName').value=base.charAt(0).toUpperCase()+base.slice(1);
+}
 async function addDocument(){
   const nome=$('#docName').value.trim(),file=$('#docFile').files[0];
-  if(!nome)return alert('Dá um nome ao documento.');
-  let caminho=null;
-  if(file&&sb&&user){
-    caminho=uid()+'-'+file.name.replace(/[^\w.\-]+/g,'_');
-    const {error}=await sb.storage.from('documentos').upload(caminho,file);
-    if(error)return alert(error.message);
-  }
+  if(!file)return alert('Escolhe o arquivo primeiro (passo 1).');
+  if(!nome)return alert('Dá um nome ao documento (passo 2).');
+  if(!sb||!user)return alert('Primeiro conecta os celulares (Início > Conectar os dois celulares) para guardar o arquivo de verdade.');
+  const caminho=uid()+'-'+file.name.replace(/[^\w.\-]+/g,'_');
+  const {error}=await sb.storage.from('documentos').upload(caminho,file);
+  if(error)return alert('Não consegui guardar o arquivo. Tenta de novo.\n('+error.message+')');
   addRow('documentos',{nome,quem:$('#docWho').value,caminho});
 }
 async function docUrl(path){
