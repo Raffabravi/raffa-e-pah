@@ -46,6 +46,7 @@ dialog{border:0;border-radius:22px;padding:20px;width:min(92vw,460px)}dialog::ba
 .steps{display:grid;gap:7px;background:#f2f7ff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13.5px}
 .steps b{color:#1d4ed8}.msg{font-size:14px;font-weight:700;color:#b91c1c;min-height:18px;margin:0}.msg.ok{color:#15803d}
 .flabel{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#31518f;margin:4px 2px -4px}
+.docBtns{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:11px}.docBtns .btn{padding:11px 6px;font-size:14px}
 </style>
 </head>
 <body>
@@ -145,9 +146,13 @@ function render(){
     <input id="docFile" type="file" accept=".pdf,image/*">
     <button class="btn" onclick="addDocument()">Guardar documento</button>
     <span class="muted">${user?'O arquivo fica guardado na conta compartilhada.':'Conecte os celulares para guardar o arquivo de verdade.'}</span></div>
-    ${list.map(d=>`<div class="card row"><div class="grow"><b>${esc(d.nome)}</b><div class="muted">${esc(d.quem)}</div></div>
-      ${d.caminho?`<button class="btn light" onclick="openDocument('${esc(d.caminho)}')">Abrir</button>`:''}
-      <button class="btn danger" onclick="deleteRow('documentos','${d.id}')">×</button></div>`).join('')||'<div class="card empty">Nenhum documento aqui ainda.</div>'}`;
+    ${list.map(d=>`<div class="card"><div class="row"><div class="grow"><b>${esc(d.nome)}</b><div class="muted">${esc(d.quem)}</div></div>
+      <button class="btn danger" onclick="deleteRow('documentos','${d.id}')">×</button></div>
+      ${d.caminho?`<div class="docBtns">
+        <button class="btn light" onclick="openDocument('${esc(d.caminho)}')">Abrir</button>
+        <button class="btn light" onclick="downloadDocument('${esc(d.caminho)}','${esc(d.nome)}')">Baixar</button>
+        <button class="btn" onclick="shareDocument('${esc(d.caminho)}','${esc(d.nome)}')">Compartilhar</button>
+      </div>`:'<div class="muted" style="margin-top:8px">Sem arquivo anexado.</div>'}</div>`).join('')||'<div class="card empty">Nenhum documento aqui ainda.</div>'}`;
   }
   if(tab===3){
     const list=[...data.mercado].sort((a,b)=>a.comprado-b.comprado);
@@ -190,9 +195,37 @@ async function addDocument(){
   }
   addRow('documentos',{nome,quem:$('#docWho').value,caminho});
 }
+async function docUrl(path){
+  const {data:signed,error}=await sb.storage.from('documentos').createSignedUrl(path,3600);
+  if(error)throw error;return signed.signedUrl;
+}
 async function openDocument(path){
-  const {data:signed,error}=await sb.storage.from('documentos').createSignedUrl(path,300);
-  if(error)return alert(error.message);window.open(signed.signedUrl,'_blank');
+  try{window.open(await docUrl(path),'_blank')}catch(e){alert('Não consegui abrir. Confere a internet e tenta de novo.')}
+}
+async function downloadDocument(path,nome){
+  try{const url=await docUrl(path);
+    const blob=await (await fetch(url)).blob();
+    const ext=(path.split('.').pop()||'').toLowerCase();
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=nome.replace(/[^\w\- ]+/g,'')+(ext?'.'+ext:'');
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }catch(e){alert('Não consegui baixar. Confere a internet e tenta de novo.')}
+}
+async function shareDocument(path,nome){
+  try{const url=await docUrl(path);
+    try{const blob=await (await fetch(url)).blob();
+      const ext=(path.split('.').pop()||'').toLowerCase();
+      const file=new File([blob],nome.replace(/[^\w\- ]+/g,'')+(ext?'.'+ext:''),{type:blob.type});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:nome});return;
+      }
+    }catch(e){if(e&&e.name==='AbortError')return}
+    if(navigator.share){await navigator.share({title:nome,text:nome,url});return}
+    await navigator.clipboard.writeText(url);
+    alert('Link copiado! Cola onde quiseres. Ele vale por 1 hora.');
+  }catch(e){if(e&&e.name==='AbortError')return;
+    alert('Não consegui compartilhar agora. Tenta de novo.')}
 }
 function openConfig(){$('#configDialog').showModal()}
 function initClient(){if(!sb)sb=window.supabase.createClient(cfg.url,cfg.key);return sb}
