@@ -142,7 +142,8 @@ function render(){
     ].join('');
     m.innerHTML=`${avisos?'<div class="label">Avisos</div>'+avisos:''}<div class="label">Agenda · próximos compromissos</div>${next.map(eventCard).join('')||'<div class="card empty">Nenhum compromisso ainda.</div>'}
     <div class="label">Mercado</div><div class="card row"><b class="grow">${open} ${open===1?'item':'itens'} para comprar</b><span class="tag">compartilhado</span></div>
-    <div class="label">Finanças em aberto</div><div class="money"><div class="card"><span class="muted">Portugal</span><b>${eur(billsPT)}</b></div><div class="card"><span class="muted">Brasil</span><b>${money(billsBR,'Brasil')}</b></div></div>
+    <div class="label">Contas em aberto</div><div class="money"><div class="card"><span class="muted">Portugal</span><b>${eur(billsPT)}</b></div><div class="card"><span class="muted">Brasil</span><b>${money(billsBR,'Brasil')}</b></div></div>
+    <div class="label">Investido · cofrinho</div><div class="money"><div class="card"><span class="muted">Portugal</span><b>${eur((data.cofrinhos||[]).filter(c=>(c.pais||'Portugal')==='Portugal').reduce((s,c)=>s+ +c.guardado,0))}</b></div><div class="card"><span class="muted">Brasil</span><b>${money((data.cofrinhos||[]).filter(c=>c.pais==='Brasil').reduce((s,c)=>s+ +c.guardado,0),'Brasil')}</b></div></div>
     <button class="btn light" style="width:100%;margin-top:14px" onclick="openConfig()">${user?'Conectado: '+esc(user.email):'Entrar ou criar conta'}</button>`;
   }
   if(tab===6){
