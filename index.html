@@ -138,13 +138,13 @@ function render(){
       .map(d=>({...d,dias:Math.round((new Date(d.validade+'T12:00')-hoje)/864e5)}))
       .filter(d=>d.dias<=180).sort((a,b)=>a.dias-b.dias);
     const avisos=[
-      ...docsVencendo.map(d=>`<div class="card row" style="border-left:5px solid #f59e0b"><b class="grow">🛂 ${esc(d.nome)} · ${esc(d.quem)}</b><span class="tag">${d.dias<0?'vencido':'vence em '+new Date(d.validade+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</span></div>`)
+      ...docsVencendo.map(d=>`<div class="card row" onclick="tab=1;render()" style="cursor:pointer;border-left:5px solid #f59e0b"><b class="grow">🛂 ${esc(d.nome)} · ${esc(d.quem)}</b><span class="tag">${d.dias<0?'vencido':'vence em '+new Date(d.validade+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</span></div>`)
     ].join('');
     m.innerHTML=`${avisos?'<div class="label">Documentos vencendo</div>'+avisos:''}
-    <div class="label">Contas em aberto</div><div class="money"><div class="card"><span class="muted">Portugal</span><b>${eur(billsPT)}</b></div><div class="card"><span class="muted">Brasil</span><b>${money(billsBR,'Brasil')}</b></div></div>
-    <div class="label">Investido · cofrinho</div><div class="money"><div class="card"><span class="muted">Portugal</span><b>${eur((data.cofrinhos||[]).filter(c=>(c.pais||'Portugal')==='Portugal').reduce((s,c)=>s+ +c.guardado,0))}</b></div><div class="card"><span class="muted">Brasil</span><b>${money((data.cofrinhos||[]).filter(c=>c.pais==='Brasil').reduce((s,c)=>s+ +c.guardado,0),'Brasil')}</b></div></div>
-    <div class="label">Mercado</div><div class="card row"><b class="grow">${open} ${open===1?'item':'itens'} para comprar</b><span class="tag">compartilhado</span></div>
-    <div class="label">Agenda · próximos compromissos</div>${next.map(eventCard).join('')||'<div class="card empty">Nenhum compromisso ainda.</div>'}
+    <div class="label" onclick="tab=3;render()" style="cursor:pointer">Contas em aberto ›</div><div class="money" onclick="tab=3;render()" style="cursor:pointer"><div class="card"><span class="muted">Portugal</span><b>${eur(billsPT)}</b></div><div class="card"><span class="muted">Brasil</span><b>${money(billsBR,'Brasil')}</b></div></div>
+    <div class="label" onclick="tab=4;render()" style="cursor:pointer">Investido · cofrinho ›</div><div class="money" onclick="tab=4;render()" style="cursor:pointer"><div class="card"><span class="muted">Portugal</span><b>${eur((data.cofrinhos||[]).filter(c=>(c.pais||'Portugal')==='Portugal').reduce((s,c)=>s+ +c.guardado,0))}</b></div><div class="card"><span class="muted">Brasil</span><b>${money((data.cofrinhos||[]).filter(c=>c.pais==='Brasil').reduce((s,c)=>s+ +c.guardado,0),'Brasil')}</b></div></div>
+    <div class="label" onclick="tab=2;render()" style="cursor:pointer">Mercado ›</div><div class="card row" onclick="tab=2;render()" style="cursor:pointer"><b class="grow">${open} ${open===1?'item':'itens'} para comprar</b><span class="tag">compartilhado</span></div>
+    <div class="label" onclick="tab=6;render()" style="cursor:pointer">Agenda · próximos compromissos ›</div>${next.map(eventCard).join('')||'<div class="card empty">Nenhum compromisso ainda.</div>'}
     <button class="btn light" style="width:100%;margin-top:14px" onclick="openConfig()">${user?'Conectado: '+esc(user.email):'Entrar ou criar conta'}</button>`;
   }
   if(tab===6){
