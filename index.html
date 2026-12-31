@@ -161,13 +161,14 @@ function render(){
     <input id="docFile" type="file" accept=".pdf,image/*" onchange="docFilePicked()">
     <label class="flabel" for="docName">2. Nome do documento (podes editar)</label>
     <input id="docName" placeholder="Nome do documento">
-    <label class="flabel" for="docValidade">3. Validade (opcional — o app avisa antes de vencer)</label>
-    <input id="docValidade" type="date">
+    <label class="flabel">3. Validade (mês e ano — o app avisa antes de vencer)</label>
+    <label class="muted" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="docSemValidade" style="width:auto" checked onchange="document.getElementById('docValidade').style.display=this.checked?'none':''"> Sem validade</label>
+    <input id="docValidade" type="month" style="display:none">
     <label class="flabel" for="docWho">4. De quem é?</label>
     <select id="docWho"><option>Casal</option><option>Raffa</option><option>Pah</option></select>
     <button class="btn" onclick="addDocument()">Guardar documento</button>
     <span class="muted">${user?'Todos os documentos aparecem para os dois — Raffa, Pah ou Casal é só uma etiqueta para organizar.':'Entra na tua conta para guardar o arquivo de verdade.'}</span></div>
-    ${list.map(d=>`<div class="card"><div class="row"><div class="grow"><b>${esc(d.nome)}</b><div class="muted">${esc(d.quem)}${d.validade?' · validade '+new Date(d.validade+'T12:00').toLocaleDateString('pt-BR'):''}</div></div>
+    ${list.map(d=>`<div class="card"><div class="row"><div class="grow"><b onclick="editDocument('${d.id}')" title="Toca pra editar" style="cursor:pointer">${esc(d.nome)}</b><div class="muted">${esc(d.quem)}${d.validade?' · validade '+new Date(d.validade+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):' · sem validade'}</div></div>
       <button class="btn danger" onclick="deleteRow('documentos','${d.id}')">×</button></div>
       ${d.caminho?`<div class="docBtns">
         <button class="btn light" onclick="openDocument('${esc(d.caminho)}')">Abrir</button>
@@ -296,6 +297,33 @@ ${(()=>{const people=['Casal','Raffa','Pah','Mãe','Luiz','Iraides','Outros'];
 }
 async function addEvent(){const titulo=$('#evTitle').value.trim(),quando=$('#evWhen').value;if(!titulo||!quando)return alert('Preenche o compromisso e a data.');
   addRow('agenda',{titulo,quando:new Date(quando).toISOString(),quem:$('#evWho').value,local:$('#evLocal').value.trim()})}
+function editDocument(id){
+  const d=(data.documentos||[]).find(x=>x.id===id);if(!d)return;
+  const old=document.getElementById('editOverlay');if(old)old.remove();
+  const ov=document.createElement('div');ov.id='editOverlay';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,50,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:18px';
+  ov.innerHTML=`<div class="card stack" style="width:100%;max-width:380px">
+    <b>Editar documento</b>
+    <input id="edName" value="${esc(d.nome)}" placeholder="Nome do documento">
+    <select id="edWho">${['Casal','Raffa','Pah'].map(w=>`<option ${w===d.quem?'selected':''}>${w}</option>`).join('')}</select>
+    <label class="muted" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="edSemValidade" style="width:auto" ${d.validade?'':'checked'} onchange="document.getElementById('edValidade').style.display=this.checked?'none':''"> Sem validade</label>
+    <input id="edValidade" type="month" value="${d.validade?d.validade.slice(0,7):''}" style="display:${d.validade?'':'none'}">
+    <button class="btn" id="edSave">Salvar</button>
+    <button class="btn ghost" id="edCancel">Cancelar</button></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#edCancel').onclick=()=>ov.remove();
+  ov.onclick=e=>{if(e.target===ov)ov.remove()};
+  ov.querySelector('#edSave').onclick=()=>{
+    const nome=ov.querySelector('#edName').value.trim();
+    if(!nome)return alert('O nome não pode ficar vazio.');
+    const sem=ov.querySelector('#edSemValidade').checked;
+    const mes=ov.querySelector('#edValidade').value;
+    if(!sem&&!mes)return alert('Escolhe o mês/ano ou marca Sem validade.');
+    const patch={nome,quem:ov.querySelector('#edWho').value,validade:sem?null:mes+'-01'};
+    ov.remove();
+    updateRow('documentos',id,patch);
+  };
+}
 function shareMarket(){
   const faltam=data.mercado.filter(x=>!x.comprado).sort((a,b)=>a.nome.localeCompare(b.nome));
   if(!faltam.length)return alert('Nada faltando. Tudo em casa ✓');
@@ -434,7 +462,7 @@ async function addDocument(){
   const caminho=uid()+'-'+file.name.replace(/[^\w.\-]+/g,'_');
   const {error}=await sb.storage.from('documentos').upload(caminho,file);
   if(error)return alert('Não consegui guardar o arquivo. Tenta de novo.\n('+error.message+')');
-  addRow('documentos',{nome,quem:$('#docWho').value,caminho,validade:$('#docValidade').value||null});
+  addRow('documentos',{nome,quem:$('#docWho').value,caminho,validade:$('#docSemValidade').checked||!$('#docValidade').value?null:$('#docValidade').value+'-01'});
 }
 async function docUrl(path){
   const {data:signed,error}=await sb.storage.from('documentos').createSignedUrl(path,3600);
