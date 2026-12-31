@@ -157,7 +157,7 @@ function render(){
   }
   if(tab===1){
     const list=data.documentos.filter(d=>(docFilter==='Todos'||d.quem===docFilter)&&(!docSearch||(d.nome+' '+d.quem).toLowerCase().includes(docSearch.toLowerCase())));
-    m.innerHTML=`<div class="label">Documentos</div><input placeholder="🔎 Pesquisar documento..." value="${esc(docSearch)}" oninput="docSearch=this.value;render();const i=document.querySelector('input[placeholder^=\"🔎\"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}" style="margin-bottom:10px"><div class="filters">${['Todos','Raffa','Pah','Casal'].map(f=>`<button class="${docFilter===f?'on':''}" onclick="docFilter='${f}';render()">${f}</button>`).join('')}</div>
+    m.innerHTML=`<div class="label">Documentos</div><input placeholder="🔎 Pesquisar documento..." value="${esc(docSearch)}" oninput="docSearch=this.value;document.querySelectorAll('[data-doc]').forEach(c=>c.style.display=c.dataset.doc.toLowerCase().includes(this.value.toLowerCase())?'':'none')" style="margin-bottom:10px"><div class="filters">${['Todos','Raffa','Pah','Casal'].map(f=>`<button class="${docFilter===f?'on':''}" onclick="docFilter='${f}';render()">${f}</button>`).join('')}</div>
     <div class="card stack">
     <label class="flabel" for="docFile">1. Escolhe o arquivo (PDF ou foto)</label>
     <input id="docFile" type="file" accept=".pdf,image/*" onchange="docFilePicked()">
@@ -170,7 +170,7 @@ function render(){
     <select id="docWho"><option>Casal</option><option>Raffa</option><option>Pah</option></select>
     <button class="btn" onclick="addDocument()">Guardar documento</button>
     <span class="muted">${user?'Todos os documentos aparecem para os dois — Raffa, Pah ou Casal é só uma etiqueta para organizar.':'Entra na tua conta para guardar o arquivo de verdade.'}</span></div>
-    ${list.map(d=>`<div class="card"><div class="row"><div class="grow"><b onclick="editDocument('${d.id}')" title="Toca pra editar" style="cursor:pointer">${esc(d.nome)}</b><div class="muted">${esc(d.quem)}${d.validade?' · validade '+new Date(d.validade+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):' · sem validade'}</div></div>
+    ${list.map(d=>`<div class="card" data-doc="${esc(d.nome+' '+d.quem)}"><div class="row"><div class="grow"><b onclick="editDocument('${d.id}')" title="Toca pra editar" style="cursor:pointer">${esc(d.nome)}</b><div class="muted">${esc(d.quem)}${d.validade?' · validade '+new Date(d.validade+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):' · sem validade'}</div></div>
       <button class="btn danger" onclick="deleteRow('documentos','${d.id}')">×</button></div>
       ${d.caminho?`<div class="docBtns">
         <button class="btn light" onclick="openDocument('${esc(d.caminho)}')">Abrir</button>
