@@ -222,7 +222,7 @@ function render(){
       .sort((a,b)=>(a.pago-b.pago)||new Date(a.vencimento)-new Date(b.vencimento));
       const card=x=>`<div class="card row ${x.pago?'done':''}">
       <button class="check" onclick="togglePaid('${x.id}')">${x.pago?'✓':''}</button>
-      <div class="grow"><b class="name">${esc(x.nome)}${x.fixa?' 🔁':''}</b><div class="muted">${x.vencimento.endsWith('-01')?new Date(x.vencimento+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):'vence '+new Date(x.vencimento+'T12:00').toLocaleDateString('pt-BR')} · ${esc(x.quem)}${x.fixa?' · fixa':''}</div></div>
+      <div class="grow"><b class="name" onclick="editBill('${x.id}')" title="Toca pra editar a conta" style="cursor:pointer">${esc(x.nome)}${x.fixa?' 🔁':''}</b><div class="muted">${x.vencimento.endsWith('-01')?new Date(x.vencimento+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):'vence '+new Date(x.vencimento+'T12:00').toLocaleDateString('pt-BR')} · ${esc(x.quem)}${x.fixa?' · fixa':''}</div></div>
       <b onclick="editValue('${x.id}')" title="Toca pra editar o valor" style="cursor:pointer;text-decoration:underline dotted">${money(x.valor,x.pais||'Portugal')}</b><button class="btn danger" onclick="deleteRow('financas','${x.id}')">×</button></div>`;
       const open=all.filter(x=>!x.pago), paidList=all.filter(x=>x.pago);
       const thisMonth=open.filter(x=>{const d=new Date(x.vencimento+'T12:00');return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
@@ -279,6 +279,41 @@ async function togglePaid(id){
     const exists=data.financas.some(b=>b.nome===x.nome&&b.vencimento.slice(0,7)===next.slice(0,7)&&(b.pais||'Portugal')===(x.pais||'Portugal'));
     if(!exists)await addRow('financas',{nome:x.nome,valor:x.valor,vencimento:next,quem:x.quem,pais:x.pais||'Portugal',pago:false,fixa:true});
   }
+}
+function editBill(id){
+  const x=data.financas.find(b=>b.id===id);if(!x)return;
+  const now=new Date();
+  const months=Array.from({length:18},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-3+i,1);
+    const v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    return `<option value="${v}" ${v===x.vencimento.slice(0,7)?'selected':''}>${d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</option>`}).join('');
+  const specific=!x.vencimento.endsWith('-01');
+  const old=document.getElementById('editOverlay');if(old)old.remove();
+  const ov=document.createElement('div');ov.id='editOverlay';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,50,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:18px;overflow:auto';
+  ov.innerHTML=`<div class="card stack" style="width:100%;max-width:380px">
+    <b>Editar conta</b>
+    <input id="ebName" value="${esc(x.nome)}" placeholder="Nome da conta">
+    <div class="grid"><input id="ebValue" type="number" step="0.01" min="0" value="${x.valor}" placeholder="Valor">
+    <select id="ebMonth">${months}</select></div>
+    <label class="muted" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ebSpecific" style="width:auto" ${specific?'checked':''} onchange="document.getElementById('ebDue').style.display=this.checked?'':'none'"> Tem dia específico de vencimento</label>
+    <input id="ebDue" type="date" value="${x.vencimento}" style="display:${specific?'':'none'}">
+    <div class="grid"><select id="ebPais">${['Portugal','Brasil'].map(p=>`<option ${p===(x.pais||'Portugal')?'selected':''}>${p}</option>`).join('')}</select>
+    <select id="ebWho">${['Casal','Raffa','Pah','Mãe'].map(w=>`<option ${w===x.quem?'selected':''}>${w}</option>`).join('')}</select></div>
+    <label class="muted" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ebFixa" style="width:auto" ${x.fixa?'checked':''}> 🔁 Conta fixa — repete todo mês</label>
+    <button class="btn" id="ebSave">Salvar</button>
+    <button class="btn ghost" id="ebCancel">Cancelar</button></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#ebCancel').onclick=()=>ov.remove();
+  ov.onclick=e=>{if(e.target===ov)ov.remove()};
+  ov.querySelector('#ebSave').onclick=()=>{
+    const nome=ov.querySelector('#ebName').value.trim();
+    const valor=parseFloat(ov.querySelector('#ebValue').value)||0;
+    const vencimento=ov.querySelector('#ebSpecific').checked?ov.querySelector('#ebDue').value:ov.querySelector('#ebMonth').value+'-01';
+    if(!nome||!vencimento)return alert('Preenche o nome e o mês/data.');
+    const patch={nome,valor,vencimento,pais:ov.querySelector('#ebPais').value,quem:ov.querySelector('#ebWho').value,fixa:ov.querySelector('#ebFixa').checked};
+    ov.remove();
+    updateRow('financas',id,patch);
+  };
 }
 async function editValue(id){
   const x=data.financas.find(b=>b.id===id);if(!x)return;
