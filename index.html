@@ -134,14 +134,10 @@ function render(){
     const billsPT=data.financas.filter(x=>!x.pago&&['Casal','Raffa','Pah'].includes(x.quem)&&(x.pais||'Portugal')==='Portugal').reduce((s,x)=>s+ +x.valor,0);
     const billsBR=data.financas.filter(x=>!x.pago&&['Casal','Raffa','Pah'].includes(x.quem)&&x.pais==='Brasil').reduce((s,x)=>s+ +x.valor,0);
     const hoje=new Date();hoje.setHours(0,0,0,0);
-    const vencendo=data.financas.filter(x=>!x.pago&&['Casal','Raffa','Pah'].includes(x.quem))
-      .map(x=>({...x,dias:Math.round((new Date(x.vencimento+'T12:00')-hoje)/864e5)}))
-      .filter(x=>x.dias<=5).sort((a,b)=>a.dias-b.dias);
     const docsVencendo=(data.documentos||[]).filter(d=>d.validade)
       .map(d=>({...d,dias:Math.round((new Date(d.validade+'T12:00')-hoje)/864e5)}))
       .filter(d=>d.dias<=90).sort((a,b)=>a.dias-b.dias);
     const avisos=[
-      ...vencendo.map(x=>`<div class="card row" style="border-left:5px solid ${x.dias<0?'#dc2626':'#f59e0b'}"><b class="grow">🔔 ${esc(x.nome)} · ${money(x.valor,x.pais||'Portugal')}</b><span class="tag">${x.dias<0?'atrasada '+(-x.dias)+'d':x.dias===0?'vence hoje':'vence em '+x.dias+'d'}</span></div>`),
       ...docsVencendo.map(d=>`<div class="card row" style="border-left:5px solid #f59e0b"><b class="grow">🛂 ${esc(d.nome)}</b><span class="tag">${d.dias<0?'vencido':'validade em '+d.dias+'d'}</span></div>`)
     ].join('');
     m.innerHTML=`${avisos?'<div class="label">Avisos</div>'+avisos:''}<div class="label">Agenda · próximos compromissos</div>${next.map(eventCard).join('')||'<div class="card empty">Nenhum compromisso ainda.</div>'}
