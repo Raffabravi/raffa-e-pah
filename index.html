@@ -276,7 +276,8 @@ ${(()=>{const people=['Casal','Raffa','Pah','Mãe','Luiz','Iraides','Outros'];
       <span class="muted grow">${c.meta>0?'de '+money(c.meta,c.pais||'Portugal')+' · '+pct+'%':''}</span></div>
       ${c.meta>0?`<div style="height:10px;background:#e2e8f0;border-radius:99px;overflow:hidden"><div style="height:100%;width:${pct}%;border-radius:99px;background:linear-gradient(90deg,#22d3ee,#2563eb)"></div></div>`:''}
       <div style="display:flex;gap:8px"><button class="btn light grow" onclick="moveCofrinho('${c.id}',1)">+ Guardar</button>
-      <button class="btn ghost grow" onclick="moveCofrinho('${c.id}',-1)">− Tirar</button></div></div>`}).join('')
+      <button class="btn ghost grow" onclick="moveCofrinho('${c.id}',-1)">− Tirar</button></div>
+      <button class="btn light" onclick="updateCofrinhoValue('${c.id}')">↻ Atualizar valor</button></div>`}).join('')
       ||'<div class="card empty">Nenhum cofrinho ainda.</div>'}`;
   }
   if(tab===5){
@@ -349,6 +350,14 @@ function moveCofrinho(id,sinal){
   const valor=parseFloat(String(v).replace(',','.'));
   if(!valor||valor<=0)return alert('Valor inválido.');
   updateRow('cofrinhos',id,{guardado:Math.max(0,(+c.guardado||0)+sinal*valor)});
+}
+function updateCofrinhoValue(id){
+  const c=(data.cofrinhos||[]).find(x=>x.id===id);if(!c)return;
+  const v=prompt('Valor atual do '+c.nome+' (saldo de hoje):',String(c.guardado||0).replace('.',','));
+  if(v===null)return;
+  const valor=parseFloat(String(v).replace(',','.'));
+  if(isNaN(valor)||valor<0)return alert('Valor inválido.');
+  updateRow('cofrinhos',id,{guardado:valor});
 }
 function editCofrinho(id){
   const c=(data.cofrinhos||[]).find(x=>x.id===id);if(!c)return;
