@@ -252,6 +252,7 @@ ${(()=>{const people=['Casal','Raffa','Pah','Mãe','Luiz','Iraides','Outros'];
       <b onclick="editValue('${x.id}')" title="Toca pra editar o valor" style="cursor:pointer;text-decoration:underline dotted">${money(x.valor,x.pais||'Portugal')}</b>
       ${x.pago?(x.comprovante?`<button class="btn light" style="padding:7px 9px" title="Ver comprovante" onclick="openDocument('${esc(x.comprovante)}')">🧾</button>`
         :`<label class="btn light" style="padding:7px 9px;cursor:pointer" title="Anexar comprovante">🧾<input type="file" accept=".pdf,image/*" style="display:none" onchange="attachReceipt('${x.id}',this)"></label>`):''}
+      <button class="btn ghost" title="Duplicar conta" onclick="duplicateBill('${x.id}')">⧉</button>
       <button class="btn danger" onclick="deleteRow('financas','${x.id}')">×</button></div>`;
       const open=all.filter(x=>!x.pago), paidList=all.filter(x=>x.pago);
       const grouped=people.filter(p=>open.some(x=>x.quem===p))
@@ -413,6 +414,10 @@ async function togglePaid(id){
     const exists=data.financas.some(b=>b.nome===x.nome&&b.vencimento.slice(0,7)===next.slice(0,7)&&(b.pais||'Portugal')===(x.pais||'Portugal'));
     if(!exists)await addRow('financas',{nome:x.nome,valor:x.valor,vencimento:next,quem:x.quem,pais:x.pais||'Portugal',pago:false,fixa:true});
   }
+}
+function duplicateBill(id){
+  const x=(data.financas||[]).find(y=>y.id===id);if(!x)return;
+  addRow('financas',{nome:x.nome+' (cópia)',valor:x.valor,vencimento:x.vencimento,quem:x.quem,pais:x.pais||'Portugal',fixa:!!x.fixa,pago:false});
 }
 function editBill(id){
   const x=data.financas.find(b=>b.id===id);if(!x)return;
