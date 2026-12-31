@@ -85,8 +85,8 @@ dialog{border:0;border-radius:22px;padding:20px;width:min(92vw,460px)}dialog::ba
 
 <script>
 const $=s=>document.querySelector(s);
-const tabs=['Início','Agenda','Docs','Mercado','Finanças','Cofrinho','Pets'];
-const icons=['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h3l2.5 12h10L21 8H7"/><circle cx="10" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 11a7 6 0 0 1 14 0c1 1 2 2 2 4a5 4 0 0 1-5 4H8a5 4 0 0 1-5-4c0-2 1-3 2-4z"/><path d="M9 7h6"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="9" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="9" r="2"/><path d="M12 11c3 0 6 2.5 6 5.5 0 2-1.5 3-3.5 2.5-1.5-.4-3.5-.4-5 0C7.5 19.5 6 18.5 6 16.5 6 13.5 9 11 12 11z"/></svg>'];
+const tabs=['Início','Docs','Mercado','Finanças','Cofrinho','Pets','Agenda'];
+const icons=['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h3l2.5 12h10L21 8H7"/><circle cx="10" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 11a7 6 0 0 1 14 0c1 1 2 2 2 4a5 4 0 0 1-5 4H8a5 4 0 0 1-5-4c0-2 1-3 2-4z"/><path d="M9 7h6"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="9" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="9" r="2"/><path d="M12 11c3 0 6 2.5 6 5.5 0 2-1.5 3-3.5 2.5-1.5-.4-3.5-.4-5 0C7.5 19.5 6 18.5 6 16.5 6 13.5 9 11 12 11z"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'];
 
 let tab=0, docFilter='Todos', finFilter='Portugal', onlyMissing=false, showPaid=false, marketSort='categoria', finWho='Todos', sb=null, user=null;
 let data=JSON.parse(localStorage.getItem('rp-data')||'null')||{agenda:[],mercado:[],financas:[],documentos:[],cofrinhos:[],pets:[]};
@@ -145,7 +145,7 @@ function render(){
     <div class="label">Finanças em aberto</div><div class="money"><div class="card"><span class="muted">Portugal</span><b>${eur(billsPT)}</b></div><div class="card"><span class="muted">Brasil</span><b>${money(billsBR,'Brasil')}</b></div></div>
     <button class="btn light" style="width:100%;margin-top:14px" onclick="openConfig()">${user?'Conectado: '+esc(user.email):'Entrar ou criar conta'}</button>`;
   }
-  if(tab===1){
+  if(tab===6){
     const list=[...data.agenda].sort((a,b)=>new Date(a.quando)-new Date(b.quando));
     m.innerHTML=`<div class="label">Agenda compartilhada</div><div class="card stack">
       <input id="evTitle" placeholder="Compromisso"><div class="grid"><input id="evWhen" type="datetime-local">
@@ -153,7 +153,7 @@ function render(){
       <input id="evLocal" placeholder="Local (opcional)"><button class="btn" onclick="addEvent()">Adicionar compromisso</button></div>
       ${list.map(eventCard).join('')||'<div class="card empty">Nenhum compromisso ainda.</div>'}`;
   }
-  if(tab===2){
+  if(tab===1){
     const list=data.documentos.filter(d=>docFilter==='Todos'||d.quem===docFilter);
     m.innerHTML=`<div class="label">Documentos</div><div class="filters">${['Todos','Raffa','Pah','Casal'].map(f=>`<button class="${docFilter===f?'on':''}" onclick="docFilter='${f}';render()">${f}</button>`).join('')}</div>
     <div class="card stack">
@@ -176,7 +176,7 @@ function render(){
         <button class="btn" onclick="shareDocument('${esc(d.caminho)}','${esc(d.nome)}')">Compartilhar</button>
       </div>`:'<div class="muted" style="margin-top:8px">Sem arquivo anexado.</div>'}</div>`).join('')||'<div class="card empty">Nenhum documento aqui ainda.</div>'}`;
   }
-  if(tab===3){
+  if(tab===2){
     const cats=['Frescos','Mercearia','Higiene','Limpeza','Casa','Pet','Outros'];
     const faltam=data.mercado.filter(x=>!x.comprado).length;
     const itemCard=x=>`<div class="card row ${x.comprado?'done':''}" data-nome="${esc(x.nome.toLowerCase())}"><button class="check" title="${x.comprado?'Em casa — toca quando acabar':'Faltando — toca quando comprar'}" onclick="updateRow('mercado','${x.id}',{comprado:${!x.comprado}})">${x.comprado?'✓':''}</button>
@@ -214,7 +214,7 @@ function render(){
     </div>
     <p class="muted">Verde ✓ = tem em casa. Acabou? Toca no verdinho pra desmarcar e ele vai pra "Só faltando", a lista de compras dos dois. Quantidade edita no − e +.</p>`;
   }
-  if(tab===4){
+  if(tab===3){
     const now=new Date(), month=data.financas.filter(x=>{const d=new Date(x.vencimento);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()&&(x.pais||'Portugal')===finFilter});
     const open=data.financas.filter(x=>(x.pais||'Portugal')===finFilter&&!x.pago&&['Casal','Raffa','Pah'].includes(x.quem)).reduce((s,x)=>s+ +x.valor,0), paid=month.filter(x=>x.pago&&['Casal','Raffa','Pah'].includes(x.quem)).reduce((s,x)=>s+ +x.valor,0);
     const aparte=[...new Set(data.financas.filter(x=>(x.pais||'Portugal')===finFilter&&!['Casal','Raffa','Pah'].includes(x.quem)).map(x=>x.quem))]
@@ -258,7 +258,7 @@ ${(()=>{const people=['Casal','Raffa','Pah','Mãe','Luiz','Iraides','Outros'];
         +(paidList.length?`<button class="btn ghost" style="width:100%;margin-top:14px" onclick="showPaid=!showPaid;render()">${showPaid?'▾':'▸'} Contas pagas (${paidList.length})</button>`
           +(showPaid?paidList.map(card).join(''):''):'')})()}`;
   }
-  if(tab===5){
+  if(tab===4){
     const list=[...(data.cofrinhos||[])].sort((a,b)=>(a.pais||'').localeCompare(b.pais||'')||a.nome.localeCompare(b.nome));
     const totPT=list.filter(c=>(c.pais||'Portugal')==='Portugal').reduce((s,c)=>s+ +c.guardado,0);
     const totBR=list.filter(c=>c.pais==='Brasil').reduce((s,c)=>s+ +c.guardado,0);
@@ -279,7 +279,7 @@ ${(()=>{const people=['Casal','Raffa','Pah','Mãe','Luiz','Iraides','Outros'];
       <button class="btn ghost grow" onclick="moveCofrinho('${c.id}',-1)">− Tirar</button></div></div>`}).join('')
       ||'<div class="card empty">Nenhum cofrinho ainda.</div>'}`;
   }
-  if(tab===6){
+  if(tab===5){
     const list=[...(data.pets||[])].sort((a,b)=>new Date(b.data||b.created_at)-new Date(a.data||a.created_at));
     m.innerHTML=`<div class="label">Molly e Luna 🐶</div>
     <div class="card stack">
