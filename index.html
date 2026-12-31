@@ -138,7 +138,7 @@ function render(){
       .map(d=>({...d,dias:Math.round((new Date(d.validade+'T12:00')-hoje)/864e5)}))
       .filter(d=>d.dias<=180).sort((a,b)=>a.dias-b.dias);
     const avisos=[
-      ...docsVencendo.map(d=>`<div class="card row" style="border-left:5px solid #f59e0b"><b class="grow">🛂 ${esc(d.nome)}</b><span class="tag">${d.dias<0?'vencido':'vence em '+new Date(d.validade+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</span></div>`)
+      ...docsVencendo.map(d=>`<div class="card row" style="border-left:5px solid #f59e0b"><b class="grow">🛂 ${esc(d.nome)} · ${esc(d.quem)}</b><span class="tag">${d.dias<0?'vencido':'vence em '+new Date(d.validade+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</span></div>`)
     ].join('');
     m.innerHTML=`${avisos?'<div class="label">Avisos</div>'+avisos:''}<div class="label">Agenda · próximos compromissos</div>${next.map(eventCard).join('')||'<div class="card empty">Nenhum compromisso ainda.</div>'}
     <div class="label">Mercado</div><div class="card row"><b class="grow">${open} ${open===1?'item':'itens'} para comprar</b><span class="tag">compartilhado</span></div>
